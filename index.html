@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PULSE · 人工智能大事脉冲</title>
+  <meta name="description" content="一束光穿过人工智能的八十年：沿时间轴滚动，看每一次分叉如何长成一棵倒立的事件树。" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-phase="intro">
+  <canvas id="gl"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="brand">
+    <span class="logo">PULSE</span>
+    <span class="sep"></span>
+    <span class="sub">人工智能大事脉冲</span>
+  </header>
+
+  <nav id="layers" aria-label="图层">
+    <div class="layers-title">LAYERS <span>图层</span></div>
+  </nav>
+
+  <div id="year" class="hud">
+    <div class="year-k">TIME</div>
+    <div class="year-v"><span class="y">1943</span><span class="m">.06</span></div>
+  </div>
+
+  <aside id="card" class="hud" aria-live="polite">
+    <div class="meta"><i class="dot"></i><span class="cat"></span><span class="date"></span></div>
+    <h2 class="title"></h2>
+    <p class="desc"></p>
+    <div class="lineage"></div>
+  </aside>
+
+  <div id="rail" class="hud">
+    <div class="track"><div class="fill"></div><div class="head"></div></div>
+    <div class="marks"></div>
+  </div>
+
+  <section id="intro">
+    <p class="kicker">1943 — 2026</p>
+    <h1>PULSE</h1>
+    <p class="lead">一束光，穿过人工智能的八十年。<br />每一次分叉，都是一次改变。</p>
+    <div class="hint"><span>向下滚动</span><i></i></div>
+  </section>
+
+  <section id="outro">
+    <p class="kicker">END OF TIMELINE</p>
+    <h2>一束光，长成了一棵树。</h2>
+    <p class="lead">悬停节点查看事件 · 点击图层筛选分支</p>
+    <button id="restart" type="button">回到 1943 ↑</button>
+  </section>
+
+  <div id="keys" class="hud">↑ ↓ 跳转事件</div>
+  <div id="loading"><span>PULSE</span></div>
+  <div id="fallback">你的浏览器不支持 WebGL，无法显示 3D 脉冲。</div>
+
+  <div id="scroll-space"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
