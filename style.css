@@ -382,7 +382,7 @@ body[data-phase='overview'] #card.show.pinned { opacity: 1; }
   pointer-events: none;
 }
 
-#intro { justify-content: flex-end; padding-bottom: 12vh; }
+#intro { justify-content: flex-end; padding-bottom: 9vh; text-shadow: 0 0 30px #000, 0 0 12px #000; }
 
 .kicker {
   font-family: var(--mono);
@@ -438,12 +438,21 @@ body[data-phase='overview'] #card.show.pinned { opacity: 1; }
   100% { transform: scaleY(1) translateY(20px); opacity: 0; }
 }
 
-#outro { justify-content: flex-start; padding-top: 16vh; opacity: 0; }
+#outro {
+  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0 var(--pad) calc(var(--pad) + 8px);
+  opacity: 0;
+}
+#outro .kicker { margin-bottom: 14px; }
+#outro .lead { margin-top: 14px; font-size: 12px; letter-spacing: 0.16em; }
 
 #outro h2 {
-  font-size: clamp(24px, 3.2vw, 42px);
+  font-size: clamp(22px, 2.6vw, 34px);
   font-weight: 200;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0 24px #000;
 }
 
 #restart {

@@ -102,6 +102,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 1);
 
 const scene = new THREE.Scene();
+const world = new THREE.Group();
+scene.add(world);
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1500);
 camera.position.set(14, 8, 14);
 
@@ -167,22 +169,22 @@ const trunkLen = TRUNK_TOP - Y_END;
 const trunkCore = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, trunkLen, 16, 1, true), trunkMaterial(1.0));
 const trunkHalo = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, trunkLen, 16, 1, true), trunkMaterial(0.07));
 trunkCore.position.y = trunkHalo.position.y = (TRUNK_TOP + Y_END) / 2;
-scene.add(trunkCore, trunkHalo);
+world.add(trunkCore, trunkHalo);
 
 // 1px line so the beam never disappears at distance
 const trunkLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, TRUNK_TOP - 3, 0), new THREE.Vector3(0, 0, 0)]);
 const trunkLine = new THREE.Line(trunkLineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
-scene.add(trunkLine);
+world.add(trunkLine);
 
 // head of the pulse
 const head = new THREE.Group();
 const headCore = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
 const headGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
 headGlow.scale.setScalar(4.2);
-const headAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
-headAura.scale.setScalar(18);
+const headAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false }));
+headAura.scale.setScalar(9);
 head.add(headCore, headGlow, headAura);
-scene.add(head);
+world.add(head);
 
 // "now" slice — a faint horizontal ring at the head
 const sliceRing = new THREE.Mesh(
@@ -190,7 +192,7 @@ const sliceRing = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
 );
 sliceRing.rotation.x = -Math.PI / 2;
-scene.add(sliceRing);
+world.add(sliceRing);
 
 /* =========================================================
    Branches & nodes
@@ -236,7 +238,7 @@ EVENTS.forEach((e) => {
     lineGeo.setDrawRange(0, 0);
     e.line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
     e.line.frustumCulled = false;
-    scene.add(e.tube, e.line);
+    world.add(e.tube, e.line);
   }
 
   const size = e.trunk ? 0.24 : e.major ? 0.19 : 0.13;
@@ -247,7 +249,7 @@ EVENTS.forEach((e) => {
   e.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   e.halo.position.copy(e.pos);
   e.halo.scale.setScalar(size * 14);
-  scene.add(e.node, e.halo);
+  world.add(e.node, e.halo);
 });
 
 /* =========================================================
@@ -259,7 +261,7 @@ for (let d = 1950; d <= 2020; d += 10) {
   const m = new THREE.Mesh(tickGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.y = yOf(d);
-  scene.add(m);
+  world.add(m);
   decades.push({ year: d, y: m.position.y, mesh: m, pos: new THREE.Vector3(0, m.position.y, 0) });
 }
 
@@ -271,7 +273,7 @@ const rings = Array.from({ length: 10 }, () => {
   const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.visible = false;
-  scene.add(m);
+  world.add(m);
   return { mesh: m, age: 99, life: 1.6, size: 5 };
 });
 let ringCursor = 0;
@@ -301,7 +303,7 @@ function spawnRing(y, color, big) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const dust = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: 0.55, color: 0xffffff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scene.add(dust);
+  world.add(dust);
 }
 
 /* =========================================================
@@ -371,6 +373,7 @@ const cardDesc = card.querySelector('.desc');
 const cardLine = card.querySelector('.lineage');
 const intro = document.getElementById('intro');
 const outro = document.getElementById('outro');
+const hudEls = [document.querySelector('#year .year-v'), document.querySelector('.brand'), layersEl, card, ...document.querySelectorAll('#outro > *')];
 
 let cardEvent = null;
 let cardTimer = 0;
@@ -571,16 +574,21 @@ function frame() {
   if (current && !current.trunk) tmp.copy(current.pos); else tmp.set(0, headY, 0);
   focusS.lerp(tmp, damp(1.4, dt));
 
+  const introK = 1 - smooth(0, P0 * 1.4, p);
+  const sy = lerp(1, 0.5, ov);
+  world.scale.y = sy;
+  world.updateMatrixWorld();
   const theta = 0.9 + s * Math.PI * 2.3 + time * 0.012;
-  const R = 13 + spreadS * 1.3;
-  travelPos.set(Math.cos(theta) * R, headY + 3.2 + R * 0.26, Math.sin(theta) * R);
-  travelTarget.set(focusS.x * 0.42, headY + 1.4, focusS.z * 0.42);
+  const R = 13 + spreadS * 1.3 + introK * 16;
+  travelPos.set(Math.cos(theta) * R, headY * sy + 3.2 + R * 0.26 - introK * 6, Math.sin(theta) * R);
+  travelTarget.set(focusS.x * 0.42, headY * sy + 1.4 - introK * 7.5, focusS.z * 0.42);
 
   ovSpin += dt * 0.045 * ov;
   const thO = theta + ovSpin;
-  const D = 205 * Math.max(1, 1.3 / camera.aspect);
-  ovPos.set(Math.cos(thO) * D, Y_END * 0.5 + 38, Math.sin(thO) * D);
-  ovTarget.set(0, Y_END * 0.5 - 3, 0);
+  const D = 150 * Math.max(1, 1.3 / camera.aspect);
+  const midY = (Y_END * 0.5 + 3) * sy;
+  ovPos.set(Math.cos(thO) * D, midY + D * 0.2, Math.sin(thO) * D);
+  ovTarget.set(0, midY, 0);
 
   camera.position.lerpVectors(travelPos, ovPos, ov);
   camTarget.lerpVectors(travelTarget, ovTarget, ov);
@@ -591,31 +599,46 @@ function frame() {
   const par = 1.4 + ov * 10;
   camera.position.addScaledVector(right, mouse.sx * par).addScaledVector(up, -mouse.sy * par * 0.6);
   camera.lookAt(camTarget);
+  // shift the scene right so the left-hand text never sits on the beam
+  const Wv = window.innerWidth, Hv = window.innerHeight;
+  const shift = Wv > 760 ? lerp(0.07, 0.1, ov) * (1 - introK) : 0;
+  camera.setViewOffset(Wv, Hv, -Wv * shift, 0, Wv, Hv);
 
   sliceRing.position.set(0, headY, 0);
   sliceRing.scale.setScalar(spreadS + 5);
   sliceRing.material.opacity = 0.09 * (1 - ov) * smooth(0, 0.02, s);
 
-  bloom.strength = lerp(1.15, 1.45, ov);
+  bloom.strength = lerp(1.15, 0.95, ov) - introK * 0.4;
 
   // labels
   camera.updateMatrixWorld();
   const W = window.innerWidth, H = window.innerHeight;
   let best = null, bestD = 22 * 22;
+  const placed = [];
+  if (W > 760) {
+    for (const el of hudEls) {
+      if (getComputedStyle(el).opacity < 0.05) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width) placed.push({ x0: r.left - 12, x1: r.right + 12, y0: r.top - 8, y1: r.bottom + 8 });
+    }
+  }
   for (const e of EVENTS) {
     let o = e.alpha * smooth(0.7, 1, e.g);
-    const dist = camera.position.distanceTo(e.pos);
+    const wp = tmp.copy(e.pos).applyMatrix4(world.matrixWorld);
+    const dist = camera.position.distanceTo(wp);
     o *= clamp(1.15 - (dist - 30) / 75, 0.14, 1);
     o = lerp(o, e.major ? e.alpha * smooth(0.7, 1, e.g) * 0.85 : 0, ov);
     if (e === currentEvent && phase === 'travel') o = Math.max(o, e.alpha);
     if (e === hovered || e === pinnedEvent) o = Math.max(o, 1);
-    tmp.copy(e.pos).project(camera);
-    const vis = o > 0.01 && tmp.z < 1;
+    wp.project(camera);
     const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H;
-    if (vis) {
-      e.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      e.el.style.opacity = o.toFixed(3);
-    } else if (e.el.style.opacity !== '0') e.el.style.opacity = '0';
+    // keep labels clear of the screen edges and the header / layer UI
+    if (!(e === hovered || e === pinnedEvent)) {
+      o *= smooth(W - 50, W - 250, x) * smooth(40, 100, y) * smooth(H - 20, H - 70, y);
+    }
+    const vis = o > 0.01 && tmp.z < 1;
+    e.sx = x; e.sy = y; e.o = vis ? o : 0;
+    e.prio = (e === hovered || e === pinnedEvent ? 4 : 0) + (e === currentEvent ? 3 : 0) + (e.major ? 1 : 0) + e.t / 4000 + o;
     e.el.classList.toggle('is-current', e === currentEvent && phase === 'travel');
     e.el.classList.toggle('is-hover', e === hovered || e === pinnedEvent);
 
@@ -624,14 +647,33 @@ function frame() {
       if (d2 < bestD) { bestD = d2; best = e; }
     }
   }
+  // greedy de-overlap: higher-priority labels win, others fade out
+  const order = EVENTS.filter((e) => e.o > 0.01).sort((a, b) => b.prio - a.prio);
+  for (const e of EVENTS) e.free = e.o > 0.01 ? 1 : 0;
+  for (const e of order) {
+    if (!e.w) e.w = e.el.firstChild.offsetWidth || 120;
+    const big = e === currentEvent || e === hovered || e === pinnedEvent;
+    const box = { x0: e.sx + 6, x1: e.sx + 14 + e.w * (big ? 1.35 : 1), y0: e.sy - (big ? 12 : 10), y1: e.sy + (big ? 12 : 10) };
+    const hit = !(e === hovered || e === pinnedEvent) && placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0);
+    if (hit) e.free = 0; else placed.push(box);
+  }
+  for (const e of EVENTS) {
+    e.vis = (e.vis ?? 0) + (e.free - (e.vis ?? 0)) * damp(8, dt);
+    const o = e.o * e.vis;
+    if (o > 0.01) {
+      e.el.style.transform = `translate3d(${e.sx.toFixed(1)}px, ${e.sy.toFixed(1)}px, 0)`;
+      e.el.style.opacity = o.toFixed(3);
+    } else if (e.el.style.opacity !== '0') e.el.style.opacity = '0';
+  }
   if (best !== hovered) {
     hovered = best;
     canvas.style.cursor = hovered ? 'pointer' : 'default';
   }
 
   for (const d of decades) {
-    const o = d.mesh.visible ? (1 - ov) * clamp(1.2 - camera.position.distanceTo(d.pos) / 60, 0, 1) : 0;
-    tmp.copy(d.pos).project(camera);
+    tmp.copy(d.pos).applyMatrix4(world.matrixWorld);
+    const o = d.mesh.visible ? (1 - ov) * clamp(1.2 - camera.position.distanceTo(tmp) / 60, 0, 1) : 0;
+    tmp.project(camera);
     if (o > 0.01 && tmp.z < 1) {
       d.el.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * H).toFixed(1)}px, 0)`;
       d.el.style.opacity = o.toFixed(3);
