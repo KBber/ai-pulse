@@ -331,6 +331,7 @@ CATEGORIES.forEach((c) => {
   const b = document.createElement('button');
   b.className = 'layer';
   b.type = 'button';
+   b.title = '点击进入支线，再次点击返回主线';
   b.style.setProperty('--c', c.color);
   b.innerHTML = `<span class="e">${c.en}</span><span class="n">${c.name}</span><span class="c">${c.count}</span><i></i>`;
   b.addEventListener('click', () => {
@@ -473,6 +474,7 @@ let spreadS = 4;
 let ovSpin = 0;
 let phase = 'intro';
 const focusS = new THREE.Vector3();
+let branchMix = 0;
 const travelPos = new THREE.Vector3(), travelTarget = new THREE.Vector3();
 const ovPos = new THREE.Vector3(), ovTarget = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
@@ -571,7 +573,15 @@ function frame() {
 
   // camera
   spreadS += (spread - spreadS) * damp(1.1, dt);
-  if (current && !current.trunk) tmp.copy(current.pos); else tmp.set(0, headY, 0);
+  const active = CATEGORIES.filter(c => c.active);
+   const branch = active.length === 1 ? active[0] : null;
+   const points = branch ? EVENTS.filter(e => !e.trunk && e.catObj === branch) : [];
+   const before = points.filter(e => e.y >= headY).at(-1), after = points.find(e => e.y < headY);
+   if (before && after) tmp.copy(before.pos).lerp(after.pos, clamp((before.y - headY) / Math.max(0.001, before.y - after.y), 0, 1));
+   else if (before) tmp.copy(before.pos);
+   else if (after) tmp.copy(after.start).lerp(after.pos, clamp((after.start.y - headY) / Math.max(0.001, after.start.y - after.y), 0, 1));
+   else if (current && !current.trunk && !branch) tmp.copy(current.pos);
+   else tmp.set(0, headY, 0);
   focusS.lerp(tmp, damp(1.4, dt));
 
   const introK = 1 - smooth(0, P0 * 1.4, p);
@@ -579,9 +589,10 @@ function frame() {
   world.scale.y = sy;
   world.updateMatrixWorld();
   const theta = 0.9 + s * Math.PI * 2.3 + time * 0.012;
-  const R = 13 + spreadS * 1.3 + introK * 16;
-  travelPos.set(Math.cos(theta) * R, headY * sy + 3.2 + R * 0.26 - introK * 6, Math.sin(theta) * R);
-  travelTarget.set(focusS.x * 0.42, headY * sy + 1.4 - introK * 7.5, focusS.z * 0.42);
+  branchMix += ((branch ? 1 : 0) - branchMix) * damp(1.4, dt);
+   const R = lerp(13 + spreadS * 1.3, 7.5, branchMix) + introK * 16;
+   travelPos.set(Math.cos(theta) * R + focusS.x * branchMix, headY * sy + 3.2 + R * 0.26 - introK * 6, Math.sin(theta) * R + focusS.z * branchMix);
+   travelTarget.set(focusS.x * lerp(0.42, 1, branchMix), headY * sy + 1.4 - introK * 7.5, focusS.z * lerp(0.42, 1, branchMix));
 
   ovSpin += dt * 0.045 * ov;
   const thO = theta + ovSpin;
