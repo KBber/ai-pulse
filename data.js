@@ -109,6 +109,9 @@ export const EVENTS = [
     title: 'DeepSeek-R1', desc: '开源推理模型以极低成本逼近顶尖水平，震动全球科技市场。' },
   { id: 'agents', date: '2025.06', cat: 'industry', parent: 'o1',
     title: '智能体元年', desc: '编程智能体与浏览器智能体相继落地，AI 从“回答问题”走向“完成任务”。' },
+  { id: 'researchtree', date: '2026.12', cat: 'sci', parent: 'o1', title: 'ResearchTree：研究能力的尺度', desc: '预印本将研究论文转为问题树，评估语言模型重建已有研究的能力。', source: 'https://arxiv.org/abs/2612.39702' },
+  { id: 'h2wa', date: '2026.12', cat: 'society', parent: 'bletchley', title: '网页代理的两难', desc: '预印本提出 H²WA 基准，评估网页代理在帮助用户与避免伤害他人冲突时的表现。', source: 'https://arxiv.org/abs/2612.39754' },
+  
   { id: 'now', date: '2026.12', cat: 'sci', trunk: true, major: true,
     title: '此刻', desc: '脉冲仍在延伸——下一个分叉，也许正在发生。' },
 ];
