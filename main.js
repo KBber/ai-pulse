@@ -335,9 +335,9 @@ CATEGORIES.forEach((c) => {
   b.innerHTML = `<span class="e">${c.en}</span><span class="n">${c.name}</span><span class="c">${c.count}</span><i></i>`;
   b.addEventListener('click', () => {
     const activeCount = CATEGORIES.filter((x) => x.active).length;
-    // solo on first click when all active feels more natural with shift; plain click toggles
+    // Click a layer to isolate it; click it again to restore all.
     if (c.active && activeCount === 1) CATEGORIES.forEach((x) => { x.active = true; });
-    else c.active = !c.active;
+    else CATEGORIES.forEach((x) => { x.active = x === c; });
     layersEl.querySelectorAll('.layer').forEach((btn, i) => btn.classList.toggle('off', !CATEGORIES[i].active));
   });
   layersEl.appendChild(b);
@@ -518,13 +518,13 @@ function frame() {
   let spread = 4;
   for (const e of EVENTS) {
     const passed = e.y >= headY - 1e-3;
-    if (passed && !e.passed && forward && ov < 0.5) {
+    if (passed && !e.passed && forward && ov < 0.5 && (e.trunk || e.catObj.active)) {
       spawnRing(e.y, e.catObj.color, e.trunk || e.major);
       e.flash = 1;
     }
     e.passed = passed;
     e.prog = approach(e.prog, passed ? 1 : 0, dt * (passed ? 0.85 : 2.6));
-    e.alpha += ((e.catObj.active ? 1 : 0.05) - e.alpha) * damp(5, dt);
+    e.alpha += ((e.trunk || e.catObj.active ? 1 : 0) - e.alpha) * damp(5, dt);
     e.flash = Math.max(0, e.flash - dt * 0.9);
     const g = e.trunk ? smooth(0, 0.4, e.prog) : easeOut(e.prog);
     e.g = g;
@@ -544,7 +544,7 @@ function frame() {
     e.halo.scale.setScalar(e.size * 14 * (1 + e.flash * 1.4));
 
     if (passed) {
-      current = e;
+      if (e.trunk || e.catObj.active) current = e;
       if (e.y <= headY + 16 && e.alpha > 0.5) spread = Math.max(spread, e.radius);
     }
   }
